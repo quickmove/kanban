@@ -1,12 +1,6 @@
-use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use tauri::Manager;
 use tauri_plugin_sql::Builder;
-
-#[derive(Debug, Serialize, Deserialize)]
-struct AppConfig {
-    work_directory: Option<String>,
-}
 
 fn validate_work_path(path: &str) -> Result<PathBuf, String> {
     let path = Path::new(path);
@@ -34,39 +28,15 @@ fn validate_work_path(path: &str) -> Result<PathBuf, String> {
 }
 
 #[tauri::command]
-fn get_work_directory(app: tauri::AppHandle) -> Result<Option<String>, String> {
-    let config_path = app.path().app_config_dir().map_err(|e| e.to_string())?;
-    let config_file = config_path.join("config.json");
-
-    if config_file.exists() {
-        let content = std::fs::read_to_string(&config_file).map_err(|e| e.to_string())?;
-        let config: AppConfig = serde_json::from_str(&content).map_err(|e| e.to_string())?;
-        Ok(config.work_directory)
-    } else {
-        Ok(None)
-    }
-}
-
-#[tauri::command]
-fn set_work_directory(app: tauri::AppHandle, path: String) -> Result<(), String> {
-    let validated_path = validate_work_path(&path)?;
-
-    let config_path = app.path().app_config_dir().map_err(|e| e.to_string())?;
-    std::fs::create_dir_all(&config_path).map_err(|e| e.to_string())?;
-
-    let config_file = config_path.join("config.json");
-    let config = AppConfig {
-        work_directory: Some(validated_path.to_string_lossy().to_string()),
-    };
-    let content = serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?;
-    std::fs::write(&config_file, content).map_err(|e| e.to_string())?;
-
-    Ok(())
+fn get_work_directory(app: tauri::AppHandle) -> Result<String, String> {
+    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&data_dir).map_err(|e| e.to_string())?;
+    Ok(data_dir.to_string_lossy().to_string())
 }
 
 #[tauri::command]
 fn get_db_path(app: tauri::AppHandle, board_id: Option<i64>) -> Result<String, String> {
-    let work_dir = get_work_directory(app.clone())?.ok_or("Work directory not configured")?;
+    let work_dir = get_work_directory(app.clone())?;
     let data_dir = std::path::Path::new(&work_dir).join("data");
 
     if let Some(id) = board_id {
@@ -82,7 +52,7 @@ fn get_db_path(app: tauri::AppHandle, board_id: Option<i64>) -> Result<String, S
 
 #[tauri::command]
 fn ensure_directories(app: tauri::AppHandle) -> Result<(), String> {
-    let work_dir = get_work_directory(app.clone())?.ok_or("未配置工作目录")?;
+    let work_dir = get_work_directory(app.clone())?;
     let validated_path = validate_work_path(&work_dir)?;
     let data_dir = validated_path.join("data");
     let boards_dir = data_dir.join("boards");
@@ -122,7 +92,7 @@ fn import_board_database(app: tauri::AppHandle, source_path: String, new_board_i
     if !src.exists() {
         return Err("源文件不存在".to_string());
     }
-    let work_dir = get_work_directory(app.clone())?.ok_or("未配置工作目录")?;
+    let work_dir = get_work_directory(app.clone())?;
     let boards_dir = std::path::Path::new(&work_dir).join("data").join("boards");
     std::fs::create_dir_all(&boards_dir).map_err(|e| e.to_string())?;
     let target = boards_dir.join(format!("{}.db", new_board_id));
@@ -137,7 +107,6 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             get_work_directory,
-            set_work_directory,
             get_db_path,
             ensure_directories,
             delete_board_database,

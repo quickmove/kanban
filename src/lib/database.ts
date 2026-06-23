@@ -4,12 +4,8 @@ import { invoke } from '@tauri-apps/api/core';
 let appDb: Database | null = null;
 const boardDbs: Map<number, Database> = new Map();
 
-export async function getWorkDirectory(): Promise<string | null> {
-  return await invoke<string | null>('get_work_directory');
-}
-
-export async function setWorkDirectory(path: string): Promise<void> {
-  await invoke('set_work_directory', { path });
+export async function getWorkDirectory(): Promise<string> {
+  return await invoke<string>('get_work_directory');
 }
 
 export async function getAppDatabase(): Promise<Database> {

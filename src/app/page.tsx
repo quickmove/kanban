@@ -5,7 +5,6 @@ import { invoke } from '@tauri-apps/api/core';
 import { open, save, confirm, message } from '@tauri-apps/plugin-dialog';
 import {
   getWorkDirectory,
-  setWorkDirectory,
   getAllBoards,
   createBoard,
   createBoardEntry,
@@ -43,7 +42,6 @@ export default function Home() {
   const [view, setView] = useState<'list' | 'board'>('list');
   const [boards, setBoards] = useState<Board[]>([]);
   const [loading, setLoading] = useState(true);
-  const [workDirConfigured, setWorkDirConfigured] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingBoard, setEditingBoard] = useState<Board | null>(null);
@@ -60,35 +58,18 @@ export default function Home() {
   const dragOverInfoRef = useRef<DragOverInfo | null>(null);
 
   useEffect(() => {
-    checkWorkDirectory();
+    initApp();
   }, []);
 
-  const checkWorkDirectory = async () => {
+  const initApp = async () => {
     try {
-      const workDir = await getWorkDirectory();
-      if (workDir) {
-        setWorkDirConfigured(true);
-        await fetchBoards();
-      }
+      await getWorkDirectory();
+      await invoke('ensure_directories');
+      await fetchBoards();
     } catch (error) {
-      console.error('Error checking work directory:', error);
+      console.error('Error initializing app:', error);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleSelectWorkDirectory = async () => {
-    try {
-      const selected = await open({ directory: true, multiple: false, title: '选择工作目录' });
-      if (selected) {
-        const dirPath = selected as string;
-        await setWorkDirectory(dirPath);
-        await invoke('ensure_directories');
-        setWorkDirConfigured(true);
-        await fetchBoards();
-      }
-    } catch (error) {
-      console.error('Error selecting work directory:', error);
     }
   };
 
@@ -346,19 +327,6 @@ export default function Home() {
         <div className="glass-card p-8 text-center">
           <div className="w-12 h-12 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-white/60">加载中...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!workDirConfigured) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="glass-card p-12 text-center max-w-md">
-          <div className="text-6xl mb-6">📁</div>
-          <h2 className="text-2xl font-bold text-white mb-4">欢迎使用看板管理</h2>
-          <p className="text-white/60 mb-8">首次使用，请选择一个目录作为工作目录，所有看板数据将存储在此目录下。</p>
-          <button onClick={handleSelectWorkDirectory} className="btn-primary w-full">选择工作目录</button>
         </div>
       </div>
     );
