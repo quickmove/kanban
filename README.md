@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kanban 看板应用
 
-## Getting Started
+一个基于 Next.js + Tauri 构建的桌面端看板应用，支持任务管理、拖拽排序、Markdown 编辑等功能。
 
-First, run the development server:
+## 技术栈
+
+- **前端框架**: Next.js 16 + React 19
+- **桌面框架**: Tauri 2
+- **样式**: Tailwind CSS 4
+- **数据库**: SQLite (通过 @tauri-apps/plugin-sql)
+- **富文本**: Markdown 编辑与预览 (react-markdown)
+
+## 功能特性
+
+- 多看板管理（创建、编辑、删除）
+- 任务状态管理（TODO / DOING / DONE）
+- 拖拽排序任务
+- Markdown 内容编辑与预览
+- 任务日期管理
+- 看板导入/导出 (.db 文件)
+
+## 快速开始
+
+### 安装依赖
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 开发模式
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+# Web 开发
+npm run dev
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# Tauri 桌面开发
+npm run tauri:dev
+```
 
-## Learn More
+### 构建
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+# 构建桌面应用
+npm run tauri:build
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 项目结构
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+kanban/
+├── src/
+│   ├── app/              # Next.js 页面
+│   ├── components/       # React 组件
+│   ├── lib/              # 工具函数与数据库操作
+│   └── types/            # TypeScript 类型
+├── src-tauri/            # Tauri 后端
+│   ├── src/              # Rust 代码
+│   └── migrations/       # 数据库迁移
+└── public/               # 静态资源
+```
 
-## Deploy on Vercel
+## 使用说明
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. 点击「新建看板」创建看板
+2. 点击看板进入任务视图
+3. 点击「添加任务」创建新任务
+4. 拖拽任务卡片可在不同状态列之间移动
+5. 点击编辑图标修改任务内容
