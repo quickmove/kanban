@@ -15,8 +15,6 @@ export async function setWorkDirectory(path: string): Promise<void> {
 export async function getAppDatabase(): Promise<Database> {
   if (!appDb) {
     const dbPath = await invoke<string>('get_db_path');
-    const dirPath = dbPath.substring(0, dbPath.lastIndexOf('/'));
-    await invoke('create_directory', { path: dirPath });
     appDb = await Database.load(`sqlite:${dbPath}`);
 
     await appDb.execute(`
@@ -37,8 +35,6 @@ export async function getAppDatabase(): Promise<Database> {
 export async function getBoardDatabase(boardId: number): Promise<Database> {
   if (!boardDbs.has(boardId)) {
     const dbPath = await invoke<string>('get_db_path', { boardId });
-    const dirPath = dbPath.substring(0, dbPath.lastIndexOf('/'));
-    await invoke('create_directory', { path: dirPath });
     const db = await Database.load(`sqlite:${dbPath}`);
 
     await db.execute(`
