@@ -58,20 +58,20 @@ export default function Home() {
   const dragOverInfoRef = useRef<DragOverInfo | null>(null);
 
   useEffect(() => {
+    const initApp = async () => {
+      try {
+        await getWorkDirectory();
+        await invoke('ensure_directories');
+        const data = await getAllBoards();
+        setBoards(data);
+      } catch (error) {
+        console.error('Error initializing app:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
     initApp();
   }, []);
-
-  const initApp = async () => {
-    try {
-      await getWorkDirectory();
-      await invoke('ensure_directories');
-      await fetchBoards();
-    } catch (error) {
-      console.error('Error initializing app:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const fetchBoards = async () => {
     try {
@@ -95,7 +95,7 @@ export default function Home() {
   };
 
   const handleDeleteBoard = async (id: number) => {
-    const confirmed = await confirm('确定要删除这个看板吗？');
+    const confirmed = await confirm('Are you sure you want to delete this board?');
     if (!confirmed) return;
     try {
       await deleteBoard(id);
@@ -106,29 +106,29 @@ export default function Home() {
   };
 
   const handleImport = async () => {
-    const selected = await open({ multiple: false, filters: [{ name: 'Database', extensions: ['db'] }], title: '导入看板文件' });
+    const selected = await open({ multiple: false, filters: [{ name: 'Database', extensions: ['db'] }], title: 'Import Board File' });
     if (!selected) return;
     try {
-      const board = await createBoardEntry('未命名看板', '');
+      const board = await createBoardEntry('Untitled Board', '');
       await importBoardDatabase(selected as string, board.id);
       await fetchBoards();
       setEditingBoard(board);
       setShowEditModal(true);
     } catch (error) {
       console.error('Error importing board:', error);
-      await message(`导入失败：${error}`, { title: '错误', kind: 'error' });
+      await message(`Import failed: ${error}`, { title: 'Error', kind: 'error' });
     }
   };
 
   const handleExportBoard = async (boardId: number) => {
-    const selected = await save({ filters: [{ name: 'Database', extensions: ['db'] }], title: '导出看板' });
+    const selected = await save({ filters: [{ name: 'Database', extensions: ['db'] }], title: 'Export Board' });
     if (!selected) return;
     try {
       await exportBoardDatabase(boardId, selected);
-      await message('导出成功！', { title: '导出完成', kind: 'info' });
+      await message('Export successful!', { title: 'Export Complete', kind: 'info' });
     } catch (error) {
       console.error('Error exporting board:', error);
-      await message(`导出失败：${error}`, { title: '错误', kind: 'error' });
+      await message(`Export failed: ${error}`, { title: 'Error', kind: 'error' });
     }
   };
 
@@ -200,7 +200,7 @@ export default function Home() {
   };
 
   const handleDeleteItem = async (itemId: number) => {
-    const confirmed = await confirm('确定要删除这个项目吗？');
+    const confirmed = await confirm('Are you sure you want to delete this item?');
     if (!confirmed || !currentBoard) return;
     try {
       await deleteBoardItem(currentBoard.id, itemId);
@@ -326,7 +326,7 @@ export default function Home() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="glass-card p-8 text-center">
           <div className="w-12 h-12 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-white/60">加载中...</p>
+          <p className="text-white/60">Loading...</p>
         </div>
       </div>
     );
@@ -340,28 +340,28 @@ export default function Home() {
             <div className="flex items-center gap-4">
               <button onClick={handleBackToList} className="btn-secondary flex items-center gap-2">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-                返回
+                Back
               </button>
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white font-bold">{currentBoard.title.charAt(0)}</div>
               <h1 className="text-lg font-bold text-white">{currentBoard.title}</h1>
             </div>
             <button onClick={() => setShowAddItem(true)} className="btn-primary flex items-center gap-2">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-              添加任务
+              Add Task
             </button>
           </div>
 
           {showAddItem && (
             <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
               <div className="glass-card p-8 w-full max-w-2xl animate-slide-up">
-                <h3 className="text-xl font-bold text-white mb-6">添加新任务</h3>
+                <h3 className="text-xl font-bold text-white mb-6">Add New Task</h3>
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-white/70 mb-2">标题</label>
-                    <input type="text" value={newItem.title} onChange={(e) => setNewItem({ ...newItem, title: e.target.value })} className="glass-input w-full px-4 py-3" placeholder="请输入任务标题" />
+                    <label className="block text-sm font-medium text-white/70 mb-2">Title</label>
+                    <input type="text" value={newItem.title} onChange={(e) => setNewItem({ ...newItem, title: e.target.value })} className="glass-input w-full px-4 py-3" placeholder="Enter task title" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-white/70 mb-2">状态</label>
+                    <label className="block text-sm font-medium text-white/70 mb-2">Status</label>
                     <select value={newItem.status} onChange={(e) => setNewItem({ ...newItem, status: e.target.value as Status })} className="glass-input w-full px-4 py-3">
                       <option value="pending" className="bg-gray-800">TODO</option>
                       <option value="in_progress" className="bg-gray-800">DOING</option>
@@ -369,17 +369,17 @@ export default function Home() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-white/70 mb-2">内容（支持 Markdown）</label>
+                    <label className="block text-sm font-medium text-white/70 mb-2">Content (Markdown supported)</label>
                     <MarkdownEditor value={newItem.content} onChange={(value: string) => setNewItem({ ...newItem, content: value })} />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
-                    <div><label className="block text-sm font-medium text-white/70 mb-2">开始日期</label><input type="date" value={newItem.start_date} onChange={(e) => setNewItem({ ...newItem, start_date: e.target.value })} className="glass-input w-full px-4 py-3" /></div>
-                    <div><label className="block text-sm font-medium text-white/70 mb-2">结束日期</label><input type="date" value={newItem.end_date} onChange={(e) => setNewItem({ ...newItem, end_date: e.target.value })} className="glass-input w-full px-4 py-3" /></div>
+                    <div><label className="block text-sm font-medium text-white/70 mb-2">Start Date</label><input type="date" value={newItem.start_date} onChange={(e) => setNewItem({ ...newItem, start_date: e.target.value })} className="glass-input w-full px-4 py-3" /></div>
+                    <div><label className="block text-sm font-medium text-white/70 mb-2">End Date</label><input type="date" value={newItem.end_date} onChange={(e) => setNewItem({ ...newItem, end_date: e.target.value })} className="glass-input w-full px-4 py-3" /></div>
                   </div>
                 </div>
                 <div className="flex justify-end gap-3 mt-8">
-                  <button onClick={() => setShowAddItem(false)} className="btn-secondary">取消</button>
-                  <button onClick={handleAddItem} className="btn-primary">添加</button>
+                  <button onClick={() => setShowAddItem(false)} className="btn-secondary">Cancel</button>
+                  <button onClick={handleAddItem} className="btn-primary">Add</button>
                 </div>
               </div>
             </div>
@@ -399,7 +399,7 @@ export default function Home() {
                       <div className="relative text-center py-12 text-white/30">
                         {shouldShowEmptyColumnLine(column.key) && <div className="absolute top-4 left-4 right-4 h-0.5 bg-blue-500 rounded-full shadow-lg shadow-blue-500/50 z-10" />}
                         <svg className="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
-                        <p className="text-sm">拖放任务到此处</p>
+                        <p className="text-sm">Drag tasks here</p>
                       </div>
                     ) : (
                       columnItems.map((item) => (
@@ -411,12 +411,12 @@ export default function Home() {
                                 <input type="text" value={editItem.title} onChange={(e) => setEditItem({ ...editItem, title: e.target.value })} className="glass-input w-full px-3 py-2 text-sm" />
                                 <MarkdownEditor value={editItem.content} onChange={(value: string) => setEditItem({ ...editItem, content: value })} />
                                 <div className="grid grid-cols-2 gap-2">
-                                  <div><label className="block text-xs text-white/50 mb-1">开始日期</label><input type="date" value={editItem.start_date || ''} onChange={(e) => setEditItem({ ...editItem, start_date: e.target.value || '' })} className="glass-input w-full px-2 py-1 text-xs" /></div>
-                                  <div><label className="block text-xs text-white/50 mb-1">结束日期</label><input type="date" value={editItem.end_date || ''} onChange={(e) => setEditItem({ ...editItem, end_date: e.target.value || '' })} className="glass-input w-full px-2 py-1 text-xs" /></div>
+                                  <div><label className="block text-xs text-white/50 mb-1">Start Date</label><input type="date" value={editItem.start_date || ''} onChange={(e) => setEditItem({ ...editItem, start_date: e.target.value || '' })} className="glass-input w-full px-2 py-1 text-xs" /></div>
+                                  <div><label className="block text-xs text-white/50 mb-1">End Date</label><input type="date" value={editItem.end_date || ''} onChange={(e) => setEditItem({ ...editItem, end_date: e.target.value || '' })} className="glass-input w-full px-2 py-1 text-xs" /></div>
                                 </div>
                                 <div className="flex justify-end gap-2">
-                                  <button onClick={() => setEditingItem(null)} className="btn-secondary text-xs px-3 py-1.5">取消</button>
-                                  <button onClick={() => handleUpdateItem(item.id)} className="btn-primary text-xs px-3 py-1.5">保存</button>
+                                  <button onClick={() => setEditingItem(null)} className="btn-secondary text-xs px-3 py-1.5">Cancel</button>
+                                  <button onClick={() => handleUpdateItem(item.id)} className="btn-primary text-xs px-3 py-1.5">Save</button>
                                 </div>
                               </div>
                             ) : (
@@ -459,21 +459,21 @@ export default function Home() {
     <div className="min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-2xl font-bold text-white">最近打开的看板</h1>
+          <h1 className="text-2xl font-bold text-white">Recently Opened Boards</h1>
           <div className="flex gap-3">
             <button onClick={handleImport} className="btn-secondary flex items-center gap-2">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
-              导入
+              Import
             </button>
-            <button onClick={() => setShowCreateModal(true)} className="btn-primary">+ 新建看板</button>
+            <button onClick={() => setShowCreateModal(true)} className="btn-primary">+ New Board</button>
           </div>
         </div>
         {boards.length === 0 ? (
           <div className="glass-card p-16 text-center">
             <div className="text-6xl mb-4">📋</div>
-            <h3 className="text-xl font-semibold text-white mb-2">暂无看板</h3>
-            <p className="text-white/40 mb-6">点击"新建看板"开始创建你的第一个看板</p>
-            <button onClick={() => setShowCreateModal(true)} className="btn-primary">立即创建</button>
+            <h3 className="text-xl font-semibold text-white mb-2">No Boards Yet</h3>
+            <p className="text-white/40 mb-6">Click &quot;New Board&quot; to create your first board</p>
+            <button onClick={() => setShowCreateModal(true)} className="btn-primary">Create Now</button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -485,7 +485,7 @@ export default function Home() {
                     <button onClick={(e) => { e.stopPropagation(); setEditingBoard(board); setShowEditModal(true); }} className="text-white/30 hover:text-blue-400 p-1">
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                     </button>
-                    <button onClick={(e) => { e.stopPropagation(); handleExportBoard(board.id); }} className="text-white/30 hover:text-green-400 p-1" title="导出">
+                    <button onClick={(e) => { e.stopPropagation(); handleExportBoard(board.id); }} className="text-white/30 hover:text-green-400 p-1" title="Export">
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                     </button>
                     <button onClick={(e) => { e.stopPropagation(); handleDeleteBoard(board.id); }} className="text-white/30 hover:text-red-400 p-1">
@@ -495,7 +495,7 @@ export default function Home() {
                 </div>
                 <h3 className="text-lg font-semibold text-white mb-2 group-hover:text-blue-400 transition-colors">{board.title}</h3>
                 {board.description && <p className="text-white/40 text-sm line-clamp-2">{board.description}</p>}
-                {board.last_opened_at && <p className="text-white/30 text-xs mt-3">最后打开: {new Date(board.last_opened_at).toLocaleString('zh-CN')}</p>}
+                {board.last_opened_at && <p className="text-white/30 text-xs mt-3">Last opened: {new Date(board.last_opened_at).toLocaleString('en-US')}</p>}
               </div>
             ))}
           </div>
@@ -505,14 +505,14 @@ export default function Home() {
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="glass-card p-8 w-full max-w-md animate-slide-up">
-            <h2 className="text-xl font-bold text-white mb-6">新建看板</h2>
+            <h2 className="text-xl font-bold text-white mb-6">Create New Board</h2>
             <div className="space-y-4">
-              <div><label className="block text-sm font-medium text-white/70 mb-2">标题 <span className="text-red-400">*</span></label><input type="text" value={newBoard.title} onChange={(e) => setNewBoard({ ...newBoard, title: e.target.value })} className="glass-input w-full px-4 py-3" placeholder="请输入看板标题" /></div>
-              <div><label className="block text-sm font-medium text-white/70 mb-2">描述</label><textarea value={newBoard.description} onChange={(e) => setNewBoard({ ...newBoard, description: e.target.value })} className="glass-input w-full px-4 py-3 resize-none" rows={3} placeholder="请输入看板描述（可选）" /></div>
+              <div><label className="block text-sm font-medium text-white/70 mb-2">Title <span className="text-red-400">*</span></label><input type="text" value={newBoard.title} onChange={(e) => setNewBoard({ ...newBoard, title: e.target.value })} className="glass-input w-full px-4 py-3" placeholder="Enter board title" /></div>
+              <div><label className="block text-sm font-medium text-white/70 mb-2">Description</label><textarea value={newBoard.description} onChange={(e) => setNewBoard({ ...newBoard, description: e.target.value })} className="glass-input w-full px-4 py-3 resize-none" rows={3} placeholder="Enter board description (optional)" /></div>
             </div>
             <div className="flex justify-end gap-3 mt-8">
-              <button onClick={() => setShowCreateModal(false)} className="btn-secondary">取消</button>
-              <button onClick={handleCreateBoard} className="btn-primary">创建</button>
+              <button onClick={() => setShowCreateModal(false)} className="btn-secondary">Cancel</button>
+              <button onClick={handleCreateBoard} className="btn-primary">Create</button>
             </div>
           </div>
         </div>
@@ -521,14 +521,14 @@ export default function Home() {
       {showEditModal && editingBoard && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="glass-card p-8 w-full max-w-md animate-slide-up">
-            <h2 className="text-xl font-bold text-white mb-6">编辑看板</h2>
+            <h2 className="text-xl font-bold text-white mb-6">Edit Board</h2>
             <div className="space-y-4">
-              <div><label className="block text-sm font-medium text-white/70 mb-2">标题 <span className="text-red-400">*</span></label><input type="text" value={editingBoard.title} onChange={(e) => setEditingBoard({ ...editingBoard, title: e.target.value })} className="glass-input w-full px-4 py-3" placeholder="请输入看板标题" /></div>
-              <div><label className="block text-sm font-medium text-white/70 mb-2">描述</label><textarea value={editingBoard.description || ''} onChange={(e) => setEditingBoard({ ...editingBoard, description: e.target.value })} className="glass-input w-full px-4 py-3 resize-none" rows={3} placeholder="请输入看板描述（可选）" /></div>
+              <div><label className="block text-sm font-medium text-white/70 mb-2">Title <span className="text-red-400">*</span></label><input type="text" value={editingBoard.title} onChange={(e) => setEditingBoard({ ...editingBoard, title: e.target.value })} className="glass-input w-full px-4 py-3" placeholder="Enter board title" /></div>
+              <div><label className="block text-sm font-medium text-white/70 mb-2">Description</label><textarea value={editingBoard.description || ''} onChange={(e) => setEditingBoard({ ...editingBoard, description: e.target.value })} className="glass-input w-full px-4 py-3 resize-none" rows={3} placeholder="Enter board description (optional)" /></div>
             </div>
             <div className="flex justify-end gap-3 mt-8">
-              <button onClick={() => { setShowEditModal(false); setEditingBoard(null); }} className="btn-secondary">取消</button>
-              <button onClick={handleUpdateBoard} className="btn-primary">保存</button>
+              <button onClick={() => { setShowEditModal(false); setEditingBoard(null); }} className="btn-secondary">Cancel</button>
+              <button onClick={handleUpdateBoard} className="btn-primary">Save</button>
             </div>
           </div>
         </div>
@@ -539,7 +539,21 @@ export default function Home() {
 
 function MarkdownPreview({ content }: { content: string }) {
   const [MarkdownComponent, setMarkdownComponent] = useState<React.ComponentType<{ children: string; remarkPlugins?: unknown[] }> | null>(null);
-  useEffect(() => { Promise.all([import('react-markdown'), import('remark-gfm')]).then(([remarkMod, gfmMod]) => { const Markdown = remarkMod.default; const remarkGfm = gfmMod.default; setMarkdownComponent(() => (props: { children: string }) => <Markdown remarkPlugins={[remarkGfm]}>{props.children}</Markdown>); }); }, []);
+  useEffect(() => {
+    Promise.all([import('react-markdown'), import('remark-gfm')]).then(([remarkMod, gfmMod]) => {
+      const Markdown = remarkMod.default;
+      const remarkGfm = gfmMod.default;
+      setMarkdownComponent(() => {
+        const Component = (props: { children: string }) => (
+          <Markdown remarkPlugins={[remarkGfm]}>{props.children}</Markdown>
+        );
+        Component.displayName = 'MarkdownPreviewComponent';
+        return Component;
+      });
+    });
+  }, []);
   if (!MarkdownComponent) return <div className="whitespace-pre-wrap markdown-content">{content}</div>;
   return <div className="markdown-content"><MarkdownComponent>{content}</MarkdownComponent></div>;
 }
+
+MarkdownPreview.displayName = 'MarkdownPreview';

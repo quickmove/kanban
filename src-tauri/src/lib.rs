@@ -6,22 +6,22 @@ fn validate_work_path(path: &str) -> Result<PathBuf, String> {
     let path = Path::new(path);
 
     if !path.is_absolute() {
-        return Err("路径必须是绝对路径".to_string());
+        return Err("Path must be absolute".to_string());
     }
 
     let canonical = path
         .canonicalize()
-        .map_err(|e| format!("路径无效: {}", e))?;
+        .map_err(|e| format!("Invalid path: {}", e))?;
 
     let blocked = ["/etc", "/usr", "/System", "/bin", "/sbin", "/private", "/var"];
     for dir in blocked {
         if canonical.starts_with(dir) {
-            return Err("不允许使用系统目录".to_string());
+            return Err("System directories are not allowed".to_string());
         }
     }
 
     if !canonical.is_dir() {
-        return Err("路径不存在或不是目录".to_string());
+        return Err("Path does not exist or is not a directory".to_string());
     }
 
     Ok(canonical)
@@ -76,13 +76,13 @@ fn export_board_database(app: tauri::AppHandle, board_id: i64, target_path: Stri
     let db_path = get_db_path(app, Some(board_id))?;
     let src = std::path::Path::new(&db_path);
     if !src.exists() {
-        return Err("看板数据库文件不存在".to_string());
+        return Err("Board database file does not exist".to_string());
     }
     let dst = std::path::Path::new(&target_path);
     if let Some(parent) = dst.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    std::fs::copy(src, dst).map_err(|e| format!("复制文件失败: {}", e))?;
+    std::fs::copy(src, dst).map_err(|e| format!("Failed to copy file: {}", e))?;
     Ok(())
 }
 
@@ -90,13 +90,13 @@ fn export_board_database(app: tauri::AppHandle, board_id: i64, target_path: Stri
 fn import_board_database(app: tauri::AppHandle, source_path: String, new_board_id: i64) -> Result<String, String> {
     let src = std::path::Path::new(&source_path);
     if !src.exists() {
-        return Err("源文件不存在".to_string());
+        return Err("Source file does not exist".to_string());
     }
     let work_dir = get_work_directory(app.clone())?;
     let boards_dir = std::path::Path::new(&work_dir).join("data").join("boards");
     std::fs::create_dir_all(&boards_dir).map_err(|e| e.to_string())?;
     let target = boards_dir.join(format!("{}.db", new_board_id));
-    std::fs::copy(src, &target).map_err(|e| format!("复制文件失败: {}", e))?;
+    std::fs::copy(src, &target).map_err(|e| format!("Failed to copy file: {}", e))?;
     Ok(target.to_string_lossy().to_string())
 }
 

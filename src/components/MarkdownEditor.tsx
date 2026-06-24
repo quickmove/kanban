@@ -7,7 +7,7 @@ interface MarkdownEditorProps {
   onChange: (value: string) => void;
 }
 
-export default function MarkdownEditor({ value, onChange }: MarkdownEditorProps) {
+function MarkdownEditor({ value, onChange }: MarkdownEditorProps) {
   const [showPreview, setShowPreview] = useState(false);
   const [MarkdownComponent, setMarkdownComponent] = useState<React.ComponentType<{ children: string; remarkPlugins?: unknown[] }> | null>(null);
 
@@ -18,9 +18,13 @@ export default function MarkdownEditor({ value, onChange }: MarkdownEditorProps)
     ]).then(([remarkMod, gfmMod]) => {
       const Markdown = remarkMod.default;
       const remarkGfm = gfmMod.default;
-      setMarkdownComponent(() => (props: { children: string }) => (
-        <Markdown remarkPlugins={[remarkGfm]}>{props.children}</Markdown>
-      ));
+      setMarkdownComponent(() => {
+        const Component = (props: { children: string }) => (
+          <Markdown remarkPlugins={[remarkGfm]}>{props.children}</Markdown>
+        );
+        Component.displayName = 'MarkdownPreviewComponent';
+        return Component;
+      });
     });
   }, []);
 
@@ -47,7 +51,7 @@ export default function MarkdownEditor({ value, onChange }: MarkdownEditorProps)
           type="button"
           onClick={() => insertMarkdown('**', '**')}
           className="p-2 text-sm font-bold hover:bg-white/10 rounded-lg text-white/60 hover:text-white transition-colors"
-          title="粗体"
+          title="Bold"
         >
           B
         </button>
@@ -55,7 +59,7 @@ export default function MarkdownEditor({ value, onChange }: MarkdownEditorProps)
           type="button"
           onClick={() => insertMarkdown('*', '*')}
           className="p-2 text-sm italic hover:bg-white/10 rounded-lg text-white/60 hover:text-white transition-colors"
-          title="斜体"
+          title="Italic"
         >
           I
         </button>
@@ -63,7 +67,7 @@ export default function MarkdownEditor({ value, onChange }: MarkdownEditorProps)
           type="button"
           onClick={() => insertMarkdown('__', '__')}
           className="p-2 text-sm underline hover:bg-white/10 rounded-lg text-white/60 hover:text-white transition-colors"
-          title="下划线"
+          title="Underline"
         >
           U
         </button>
@@ -71,7 +75,7 @@ export default function MarkdownEditor({ value, onChange }: MarkdownEditorProps)
           type="button"
           onClick={() => insertMarkdown('~~', '~~')}
           className="p-2 text-sm line-through hover:bg-white/10 rounded-lg text-white/60 hover:text-white transition-colors"
-          title="删除线"
+          title="Strikethrough"
         >
           S
         </button>
@@ -79,7 +83,7 @@ export default function MarkdownEditor({ value, onChange }: MarkdownEditorProps)
           type="button"
           onClick={() => insertMarkdown('<font color="red">', '</font>')}
           className="p-2 text-sm hover:bg-white/10 rounded-lg text-red-400 hover:text-red-300 transition-colors"
-          title="红色字体"
+          title="Red Text"
         >
           A
         </button>
@@ -93,7 +97,7 @@ export default function MarkdownEditor({ value, onChange }: MarkdownEditorProps)
               : 'text-white/40 hover:text-white/60 hover:bg-white/5'
           }`}
         >
-          {showPreview ? '编辑' : '预览'}
+          {showPreview ? 'Edit' : 'Preview'}
         </button>
       </div>
       <div className="flex min-h-[160px]">
@@ -105,7 +109,7 @@ export default function MarkdownEditor({ value, onChange }: MarkdownEditorProps)
             showPreview ? 'w-1/2 border-r border-white/10' : ''
           }`}
           rows={6}
-          placeholder="输入 Markdown 内容..."
+          placeholder="Enter Markdown content..."
         />
         {showPreview && (
           <div className="w-1/2 p-4 prose prose-invert prose-sm max-w-none overflow-auto text-white/70">
@@ -120,3 +124,6 @@ export default function MarkdownEditor({ value, onChange }: MarkdownEditorProps)
     </div>
   );
 }
+
+MarkdownEditor.displayName = 'MarkdownEditor';
+export default MarkdownEditor;
