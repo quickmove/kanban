@@ -2,6 +2,8 @@ use std::path::{Path, PathBuf};
 use tauri::Manager;
 use tauri_plugin_sql::Builder;
 
+pub mod mcp;
+
 fn validate_work_path(path: &str) -> Result<PathBuf, String> {
     let path = Path::new(path);
 

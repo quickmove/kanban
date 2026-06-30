@@ -4,10 +4,21 @@ version = "0.1.0"
 description = "A kanban board management application"
 authors = ["you"]
 edition = "2021"
+default-run = "kanban"
 
 [lib]
 name = "kanban_lib"
 crate-type = ["lib", "cdylib", "staticlib"]
+
+# 主应用二进制文件
+[[bin]]
+name = "kanban"
+path = "src/main.rs"
+
+# MCP服务器二进制文件
+[[bin]]
+name = "kanban-mcp-server"
+path = "src/bin/mcp_server.rs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -19,3 +30,8 @@ tauri-plugin-shell = "2"
 tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# MCP和数据库依赖
+rmcp = { version = "0.16", features = ["server", "macros", "transport-io"] }
+rusqlite = { version = "0.31", features = ["bundled"] }
+tokio = { version = "1", features = ["full"] }

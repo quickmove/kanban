@@ -55,7 +55,6 @@ export async function getBoardDatabase(boardId: number): Promise<Database> {
 export async function closeBoardDatabase(boardId: number): Promise<void> {
   const db = boardDbs.get(boardId);
   if (db) {
-    await db.close();
     boardDbs.delete(boardId);
   }
 }
@@ -139,7 +138,11 @@ export async function updateBoard(
 export async function deleteBoard(id: number): Promise<void> {
   const db = await getAppDatabase();
 
-  await closeBoardDatabase(id);
+  try {
+    await closeBoardDatabase(id);
+  } catch {
+    console.warn('Failed to close board database, proceeding with deletion:', id);
+  }
 
   await db.execute('DELETE FROM boards WHERE id = ?', [id]);
 

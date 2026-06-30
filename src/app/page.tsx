@@ -95,13 +95,14 @@ export default function Home() {
   };
 
   const handleDeleteBoard = async (id: number) => {
-    const confirmed = await confirm('Are you sure you want to delete this board?');
-    if (!confirmed) return;
     try {
+      const confirmed = await confirm('Are you sure you want to delete this board?');
+      if (!confirmed) return;
       await deleteBoard(id);
-      setBoards(boards.filter(board => board.id !== id));
+      setBoards(prev => prev.filter(board => board.id !== id));
     } catch (error) {
       console.error('Error deleting board:', error);
+      await message(`Failed to delete board: ${error}`, { title: 'Error', kind: 'error' });
     }
   };
 
@@ -200,13 +201,14 @@ export default function Home() {
   };
 
   const handleDeleteItem = async (itemId: number) => {
-    const confirmed = await confirm('Are you sure you want to delete this item?');
-    if (!confirmed || !currentBoard) return;
     try {
+      const confirmed = await confirm('Are you sure you want to delete this item?');
+      if (!confirmed || !currentBoard) return;
       await deleteBoardItem(currentBoard.id, itemId);
-      setItems(items.filter(item => item.id !== itemId));
+      setItems(prev => prev.filter(item => item.id !== itemId));
     } catch (error) {
       console.error('Error deleting item:', error);
+      await message(`Failed to delete item: ${error}`, { title: 'Error', kind: 'error' });
     }
   };
 
